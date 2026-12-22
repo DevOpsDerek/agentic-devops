@@ -6,7 +6,7 @@ on:
     branches:
       - main
 
-if: github.event.workflow_run.conclusion == 'failure'
+if: vars.AGENTS_ENABLED == 'true' && github.event.workflow_run.conclusion == 'failure'
 
 permissions:
   contents: read

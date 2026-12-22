@@ -1,87 +1,49 @@
 # Setup guide
 
-One-time setup to enable OIDC-based, multi-environment deployment to Azure. All
-steps are dry-run friendly — review the Terraform plans before applying.
+One-time setup so GitHub can deploy to Azure without storing any cloud password.
 
-## Prerequisites
+## Before you start
 
-- Azure subscription with permission to create resource groups, role assignments,
-  and managed identities.
-- [Azure CLI](https://learn.microsoft.com/cli/azure/), [Terraform](https://developer.hashicorp.com/terraform) >= 1.9, and the [GitHub CLI](https://cli.github.com/).
-- This repository pushed to GitHub.
+- **Rename the repository first, if you plan to.** Azure trusts sign-ins from one exact repository name.
+- Use an Azure account that can create resource groups and role assignments (Owner on the subscription).
+- Install the [Azure CLI](https://learn.microsoft.com/cli/azure/), [Terraform](https://developer.hashicorp.com/terraform) 1.9 or newer, the [GitHub CLI](https://cli.github.com/) and `jq`.
 
-## 1. Bootstrap remote state + OIDC identities
+## 1. Run the setup script
 
-The bootstrap configuration creates the Terraform state storage account and one
-GitHub-federated **user-assigned managed identity per environment** (no client
-secrets).
-
-```pwsh
+```bash
 az login
-cd infra/bootstrap
-
-terraform init
-terraform apply `
-  -var="subscription_id=<SUBSCRIPTION_ID>" `
-  -var="github_org=<OWNER>" `
-  -var="github_repo=<REPO>"
+gh auth login
+./scripts/setup-azure.sh
 ```
 
-Record the outputs:
+It shows the subscription and repository it will use, then the Terraform plan, and waits for a yes at both points. It creates:
 
-| Output | Use |
+| What | Why |
 | --- | --- |
-| `state_storage_account_name` | `STATE_STORAGE_ACCOUNT` variable |
-| `deploy_identity_client_ids` | `AZURE_CLIENT_ID` per environment |
-| `tenant_id` | `AZURE_TENANT_ID` variable |
-| `subscription_id` | `AZURE_SUBSCRIPTION_ID` variable |
+| A resource group for each of dev, test and prod | Each pipeline identity is limited to its own |
+| One shared container registry | Test and prod run the image that dev ran |
+| A deploy identity per environment | GitHub signs in as this, using OIDC |
+| An app identity per environment | The running app uses this to pull its image |
+| A storage account with one state container per environment | Dev cannot read prod's Terraform state |
+| GitHub environments with their variables | Only `main` can deploy, and prod waits for approval |
 
-## 2. Create GitHub Environments
+The bootstrap state stays in `infra/bootstrap/terraform.tfstate` on your machine. Keep it: you need it to change or remove these resources. Git ignores it.
 
-Create three [environments](https://docs.github.com/actions/deployment/targeting-different-environments/using-environments-for-deployment): `dev`, `test`, `prod`.
+## 2. Turn deployments on
 
-- On **`prod`**, enable **Required reviewers** so production deploys pause for
-  manual approval.
-- Optionally restrict each environment's deployment branches to `main`.
-
-## 3. Set environment variables
-
-For **each** environment, set these GitHub Actions **variables** (not secrets —
-none of these are sensitive):
-
-| Variable | Value |
-| --- | --- |
-| `AZURE_CLIENT_ID` | The matching environment's identity client ID from bootstrap |
-| `AZURE_TENANT_ID` | Tenant ID from bootstrap |
-| `AZURE_SUBSCRIPTION_ID` | Subscription ID |
-| `STATE_STORAGE_ACCOUNT` | State storage account name from bootstrap |
-
-```pwsh
-gh variable set AZURE_CLIENT_ID --env dev --body "<dev-client-id>"
-gh variable set AZURE_TENANT_ID --env dev --body "<tenant-id>"
-gh variable set AZURE_SUBSCRIPTION_ID --env dev --body "<subscription-id>"
-gh variable set STATE_STORAGE_ACCOUNT --env dev --body "<state-account>"
-# repeat for test and prod (with each env's own AZURE_CLIENT_ID)
+```bash
+gh variable set AZURE_DEPLOY_ENABLED --body true
+gh workflow run CD
 ```
 
-## 4. Deploy
+This must be a repository variable, not an environment one. Until it is `true`, CD builds and scans the image, then skips the deployment.
 
-Push to `main` (or run the **CD** workflow manually). The pipeline builds the
-image, runs the Trivy image gate, then promotes **Dev → Test → Prod**, pausing for
-approval before production.
+## 3. Delete the app when you have finished
 
-## 5. (Optional) Seed labels for triage
+Run the **Tear down** workflow for each environment. The registry, state storage and identities stay, so the next deployment needs no setup. The registry is the only one of those with a fixed daily charge.
 
-The Issue Triage agent applies existing labels. Seed a useful set:
+To remove everything, tear down each environment, then run `terraform destroy` in `infra/bootstrap`.
 
-```pwsh
-gh label create "area:api" --color 1d76db
-gh label create "area:infra" --color 0e8a16
-gh label create "area:workflows" --color 5319e7
-gh label create "ci/cd" --color fbca04
-gh label create "infrastructure" --color 0e8a16
-gh label create "security" --color b60205
-gh label create "priority:high" --color d93f0b
-gh label create "priority:medium" --color fbca04
-gh label create "priority:low" --color c2e0c6
-```
+## Optional: AI agents
+
+Four agent workflows can suggest changes. They are off by default. To use them, add a `COPILOT_GITHUB_TOKEN` secret and set the repository variable `AGENTS_ENABLED` to `true`.

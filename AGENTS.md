@@ -4,8 +4,8 @@ Guidance for AI agents (and humans) working in this repository.
 
 ## Overview
 
-A Continuous AI proof-of-concept: a .NET 10 API deployed to Azure Container Apps
-via Terraform, with GitHub Actions CI/CD and four agentic workflows.
+A .NET 10 API delivered to Azure Container Apps with Terraform and GitHub Actions.
+Four optional agent workflows are off unless `AGENTS_ENABLED` is `true`.
 
 ## Key commands
 

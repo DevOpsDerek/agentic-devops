@@ -24,18 +24,14 @@ variable "environment" {
   }
 }
 
-variable "location" {
-  type        = string
-  description = "Azure region for all resources."
-  default     = "uksouth"
-}
-
 variable "container_image" {
   type        = string
-  description = "Fully qualified container image reference to deploy."
-  # Placeholder so the environment can be stood up before the first real image
-  # exists. The CD pipeline overrides this with the freshly built ACR image.
-  default = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+  description = "Image to run, as <registry>/<repository>@sha256:<digest>. The pipeline passes the image it has just pushed."
+
+  validation {
+    condition     = can(regex("^[a-z0-9]+[.]azurecr[.]io/[a-z0-9/_-]+@sha256:[0-9a-f]{64}$", var.container_image))
+    error_message = "container_image must be an Azure Container Registry image pinned by sha256 digest, not by tag."
+  }
 }
 
 variable "container_target_port" {
@@ -46,14 +42,24 @@ variable "container_target_port" {
 
 variable "min_replicas" {
   type        = number
-  description = "Minimum number of container replicas."
+  description = "Minimum number of container replicas. 0 lets the app scale to zero, which clears its in-memory tasks."
   default     = 1
+
+  validation {
+    condition     = contains([0, 1], var.min_replicas)
+    error_message = "min_replicas must be 0 or 1."
+  }
 }
 
 variable "max_replicas" {
   type        = number
-  description = "Maximum number of container replicas."
-  default     = 3
+  description = "Maximum number of container replicas. Must stay at 1 while tasks are held in memory (docs/adr/0001-single-replica.md)."
+  default     = 1
+
+  validation {
+    condition     = var.max_replicas == 1
+    error_message = "max_replicas must be 1: tasks are held in memory, so a second replica would return different data. See docs/adr/0001-single-replica.md."
+  }
 }
 
 variable "cpu" {

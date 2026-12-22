@@ -35,7 +35,7 @@ variable "tags" {
   description = "Tags applied to bootstrap resources."
   default = {
     managed-by = "terraform"
-    workload   = "continuous-ai-poc"
+    workload   = "azure-delivery-platform"
     component  = "bootstrap"
   }
 }

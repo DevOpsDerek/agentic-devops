@@ -1,0 +1,8 @@
+# Only the application source is needed to build the image.
+**
+!src/
+!Directory.Build.props
+!nuget.config
+!.editorconfig
+**/bin/
+**/obj/

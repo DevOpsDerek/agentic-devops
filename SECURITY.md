@@ -1,6 +1,6 @@
 # Security
 
-This proof-of-concept is built to demonstrate secure-by-default agentic DevOps.
+How this repository keeps cloud access, images and automation under control.
 
 ## Cloud authentication
 
@@ -9,7 +9,11 @@ This proof-of-concept is built to demonstrate secure-by-default agentic DevOps.
   `id-token: write`), exchanging a short-lived GitHub token for an Azure access
   token.
 - Each environment (`dev`, `test`, `prod`) uses its **own** user-assigned managed
-  identity with a federated credential scoped to that GitHub Environment.
+  identity with a federated credential scoped to that GitHub Environment. Pull
+  request workflows cannot sign in to Azure.
+- Each identity can change **only its own resource group**, push images to the
+  shared registry, and use only its own Terraform state container. None has
+  subscription-level rights or can assign roles.
 - The Azure Container Registry has the **admin user disabled**; the Container App
   pulls images using a managed identity granted only the `AcrPull` role.
 
@@ -27,7 +31,8 @@ All scanners upload SARIF to GitHub code scanning for centralized review.
 
 ## Agentic workflow safety
 
-The Continuous AI workflows follow least-privilege principles via
+The agent workflows are off unless `AGENTS_ENABLED` is `true`. They follow
+least-privilege principles via
 [gh-aw](https://github.com/githubnext/gh-aw):
 
 - Agent jobs run with **read-only** GitHub permissions.
@@ -39,5 +44,5 @@ The Continuous AI workflows follow least-privilege principles via
 
 ## Reporting
 
-This is a demonstration repository. For real deployments, configure a private
-vulnerability reporting policy and a security contact here.
+This is a personal reference project, not a supported product. Please report a
+problem by opening an issue, leaving out any sensitive detail.

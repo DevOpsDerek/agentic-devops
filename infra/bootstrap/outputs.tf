@@ -8,9 +8,14 @@ output "state_storage_account_name" {
   value       = azurerm_storage_account.state.name
 }
 
-output "state_container_name" {
-  description = "Blob container holding Terraform state."
-  value       = azurerm_storage_container.state.name
+output "state_container_names" {
+  description = "Map of environment -> blob container holding its Terraform state."
+  value       = { for env, c in azurerm_storage_container.state : env => c.name }
+}
+
+output "container_registry_name" {
+  description = "Shared container registry (set as ACR_NAME)."
+  value       = azurerm_container_registry.shared.name
 }
 
 output "deploy_identity_client_ids" {

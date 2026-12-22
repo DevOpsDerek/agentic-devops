@@ -1,9 +1,11 @@
+# Major versions of .NET, NuGet packages and azurerm are upgraded on purpose, not weekly.
+version: 2
 updates:
 - directory: /
   groups:
     dotnet:
       patterns:
-      - "*"
+      - '*'
   labels:
   - dependencies
   - dotnet
@@ -11,6 +13,10 @@ updates:
   package-ecosystem: nuget
   schedule:
     interval: weekly
+  ignore:
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-major
 - directory: /infra
   labels:
   - dependencies
@@ -18,6 +24,14 @@ updates:
   package-ecosystem: terraform
   schedule:
     interval: weekly
+  ignore:
+  - dependency-name: hashicorp/azurerm
+    update-types:
+    - version-update:semver-major
+  groups:
+    terraform:
+      patterns:
+      - '*'
 - directory: /infra/bootstrap
   labels:
   - dependencies
@@ -25,15 +39,27 @@ updates:
   package-ecosystem: terraform
   schedule:
     interval: weekly
+  ignore:
+  - dependency-name: hashicorp/azurerm
+    update-types:
+    - version-update:semver-major
+  groups:
+    terraform:
+      patterns:
+      - '*'
 - directory: /
   ignore:
-  - dependency-name: "github/gh-aw-actions/**" # Managed by gh aw compile. Version-locked to the gh-aw compiler; do not bump.
+  - dependency-name: github/gh-aw-actions/**
   labels:
   - dependencies
   - github-actions
   package-ecosystem: github-actions
   schedule:
     interval: weekly
+  groups:
+    actions:
+      patterns:
+      - '*'
 - directory: /src/Api
   labels:
   - dependencies
@@ -41,4 +67,7 @@ updates:
   package-ecosystem: docker
   schedule:
     interval: weekly
-version: 2
+  ignore:
+  - dependency-name: '*'
+    update-types:
+    - version-update:semver-major
