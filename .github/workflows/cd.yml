@@ -23,6 +23,9 @@ jobs:
   build:
     name: Build & scan image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload the scan report
     outputs:
       image_tag: ${{ steps.meta.outputs.tag }}
     steps:
