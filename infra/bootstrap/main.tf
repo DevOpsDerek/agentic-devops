@@ -21,7 +21,7 @@ provider "azurerm" {
 
   # The state account has storage keys turned off, so sign in with Entra ID.
   storage_use_azuread = true
-  subscription_id = var.subscription_id
+  subscription_id     = var.subscription_id
 }
 
 data "azurerm_subscription" "current" {}
