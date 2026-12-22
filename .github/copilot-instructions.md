@@ -1,6 +1,6 @@
-# Copilot instructions — Agentic DevOps PoC
+# Copilot instructions — Azure delivery platform
 
-This repository is a proof-of-concept for agentic DevOps on GitHub. Keep changes
+This repository delivers a small .NET API to Azure Container Apps. Keep changes
 consistent with the conventions below.
 
 ## Project shape

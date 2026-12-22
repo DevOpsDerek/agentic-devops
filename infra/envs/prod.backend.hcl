@@ -4,6 +4,6 @@
 # values on the CLI via `-backend-config="key=..."` in CI.
 resource_group_name  = "rg-agenticdevops-tfstate"
 storage_account_name = "<STATE_STORAGE_ACCOUNT>"
-container_name       = "tfstate"
-key                  = "prod.terraform.tfstate"
+container_name       = "tfstate-prod"
+key                  = "terraform.tfstate"
 use_azuread_auth     = true

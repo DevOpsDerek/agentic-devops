@@ -3,6 +3,8 @@ on:
   issues:
     types: [opened, reopened]
 
+if: vars.AGENTS_ENABLED == 'true'
+
 permissions:
   contents: read
   issues: read

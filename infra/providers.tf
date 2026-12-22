@@ -6,10 +6,6 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 4.40"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
-    }
   }
 
   # Partial backend configuration. Real values are supplied per environment via
@@ -18,11 +14,11 @@ terraform {
 }
 
 provider "azurerm" {
-  features {
-    resource_group {
-      prevent_deletion_if_contains_resources = false
-    }
-  }
+  features {}
+
+  # The deploy identity has no subscription-level rights, so it cannot register
+  # resource providers. docs/SETUP.md registers them once, up front.
+  resource_provider_registrations = "none"
 
   # In CI the AzureRM provider authenticates via GitHub OIDC using the
   # ARM_USE_OIDC / ARM_CLIENT_ID / ARM_TENANT_ID / ARM_SUBSCRIPTION_ID env vars.

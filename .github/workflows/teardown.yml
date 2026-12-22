@@ -1,0 +1,61 @@
+name: Tear down
+
+# Deletes the running app from one environment, so a personal subscription is only
+# charged while something is being tested. The bootstrap resources stay.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to tear down
+        type: choice
+        options: [dev, test, prod]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  destroy:
+    name: Destroy ${{ inputs.environment }}
+    if: vars.AZURE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: azure-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.6
+          terraform_wrapper: false
+
+      - name: Terraform init
+        working-directory: infra
+        run: >
+          terraform init -input=false -lockfile=readonly
+          -backend-config="envs/${{ inputs.environment }}.backend.hcl"
+          -backend-config="storage_account_name=${{ vars.STATE_STORAGE_ACCOUNT }}"
+
+      - name: Terraform destroy
+        working-directory: infra
+        env:
+          # Required by validation, but not used when destroying.
+          TF_VAR_container_image: unused.azurecr.io/api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        run: >
+          terraform destroy -input=false -auto-approve
+          -var="subscription_id=${{ vars.AZURE_SUBSCRIPTION_ID }}"
+          -var-file="envs/${{ inputs.environment }}.tfvars"

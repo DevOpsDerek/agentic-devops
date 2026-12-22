@@ -7,6 +7,8 @@ on:
       - "infra/**"
       - ".github/workflows/**"
 
+if: vars.AGENTS_ENABLED == 'true'
+
 permissions:
   contents: read
   issues: read

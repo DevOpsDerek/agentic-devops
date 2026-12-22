@@ -18,13 +18,17 @@ terraform {
 
 provider "azurerm" {
   features {}
-  subscription_id = var.subscription_id
+
+  # The state account has storage keys turned off, so sign in with Entra ID.
+  storage_use_azuread = true
+  subscription_id     = var.subscription_id
 }
 
 data "azurerm_subscription" "current" {}
 
 locals {
   environments = ["dev", "test", "prod"]
+
   state_sa_name = lower(replace(
     "st${var.project}tf${random_string.suffix.result}", "-", ""
   ))
@@ -67,8 +71,11 @@ resource "azurerm_storage_account" "state" {
   }
 }
 
+# One container per environment, so dev cannot read or change prod's state.
 resource "azurerm_storage_container" "state" {
-  name                  = "tfstate"
+  for_each = toset(local.environments)
+
+  name                  = "tfstate-${each.value}"
   storage_account_id    = azurerm_storage_account.state.id
   container_access_type = "private"
 }
@@ -97,41 +104,72 @@ resource "azurerm_federated_identity_credential" "env" {
   subject             = "repo:${var.github_org}/${var.github_repo}:environment:${each.value}"
 }
 
-# Extra federated credential so the dev identity can run `terraform plan` on PRs.
-resource "azurerm_federated_identity_credential" "dev_pull_request" {
-  name                = "github-pull-request"
+# ---------------------------------------------------------------------------
+# One resource group per environment, owned here so deploy identities never need
+# subscription-level rights
+# ---------------------------------------------------------------------------
+resource "azurerm_resource_group" "env" {
+  for_each = toset(local.environments)
+
+  name     = "rg-${var.project}-${each.value}"
+  location = var.location
+  tags     = merge(var.tags, { environment = each.value })
+}
+
+# One registry, so test and prod run exactly the image that dev ran.
+resource "azurerm_container_registry" "shared" {
+  name                = "acr${var.project}${random_string.suffix.result}"
   resource_group_name = azurerm_resource_group.state.name
-  parent_id           = azurerm_user_assigned_identity.deploy["dev"].id
-  audience            = ["api://AzureADTokenExchange"]
-  issuer              = "https://token.actions.githubusercontent.com"
-  subject             = "repo:${var.github_org}/${var.github_repo}:pull_request"
+  location            = azurerm_resource_group.state.location
+  sku                 = "Basic"
+  admin_enabled       = false
+  tags                = var.tags
+}
+
+# The identity each running app uses to pull its image. It is created here, with
+# its role, so the pipeline never needs permission to grant roles.
+resource "azurerm_user_assigned_identity" "app" {
+  for_each = toset(local.environments)
+
+  name                = "id-${var.project}-${each.value}"
+  resource_group_name = azurerm_resource_group.env[each.value].name
+  location            = azurerm_resource_group.env[each.value].location
+  tags                = merge(var.tags, { environment = each.value })
+}
+
+resource "azurerm_role_assignment" "pull_images" {
+  for_each = toset(local.environments)
+
+  scope                = azurerm_container_registry.shared.id
+  role_definition_name = "AcrPull"
+  principal_id         = azurerm_user_assigned_identity.app[each.value].principal_id
 }
 
 # ---------------------------------------------------------------------------
-# Role assignments for each deployment identity
+# Role assignments: each identity is limited to its own environment
 # ---------------------------------------------------------------------------
 resource "azurerm_role_assignment" "contributor" {
   for_each = toset(local.environments)
 
-  scope                = data.azurerm_subscription.current.id
+  scope                = azurerm_resource_group.env[each.value].id
   role_definition_name = "Contributor"
   principal_id         = azurerm_user_assigned_identity.deploy[each.value].principal_id
 }
 
-# Required to create role assignments (e.g. AcrPull) from within the main config.
-resource "azurerm_role_assignment" "rbac_admin" {
+# Lets the pipeline push the image it built. It cannot manage the registry.
+resource "azurerm_role_assignment" "push_images" {
   for_each = toset(local.environments)
 
-  scope                = data.azurerm_subscription.current.id
-  role_definition_name = "Role Based Access Control Administrator"
+  scope                = azurerm_container_registry.shared.id
+  role_definition_name = "AcrPush"
   principal_id         = azurerm_user_assigned_identity.deploy[each.value].principal_id
 }
 
-# Access to read/write Terraform state via Entra ID (no storage keys).
+# Read and write this environment's Terraform state only, with no storage keys.
 resource "azurerm_role_assignment" "state_blob" {
   for_each = toset(local.environments)
 
-  scope                = azurerm_storage_account.state.id
+  scope                = azurerm_storage_container.state[each.value].id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_user_assigned_identity.deploy[each.value].principal_id
 }

@@ -6,7 +6,7 @@ WORKDIR /src
 
 # Restore as a separate layer for better caching.
 COPY ["src/Api/Api.csproj", "src/Api/"]
-COPY ["Directory.Build.props", "./"]
+COPY ["Directory.Build.props", "nuget.config", "./"]
 RUN dotnet restore "src/Api/Api.csproj"
 
 # Build and publish.
