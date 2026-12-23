@@ -23,7 +23,7 @@ concurrency:
 jobs:
   image:
     name: Build, scan and sign
-    uses: DevOpsDerek/workflows/.github/workflows/container-release.yml@4129127596b5214154445017f398f0bae96ff173
+    uses: DevOpsDerek/workflows/.github/workflows/container-release.yml@7066eb0d4f430f28f0fe161462e73f8fd36234a7 # v1.1.0
     permissions:
       contents: read
       packages: write # publish the image
@@ -45,6 +45,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      attestations: read
     services:
       registry:
         image: registry:3.0.0
@@ -66,6 +67,14 @@ jobs:
           IMAGE: ${{ needs.image.outputs.image }}@${{ needs.image.outputs.digest }}
           SIGNED_FROM: ${{ github.ref }}
         run: ./scripts/promote-image.sh "${IMAGE}" localhost:5000/api rehearsal
+
+      - name: Check the build record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}@${{ needs.image.outputs.digest }}
+        run: >
+          gh attestation verify "oci://${IMAGE}" --repo "${GITHUB_REPOSITORY}"
+          --signer-workflow DevOpsDerek/workflows/.github/workflows/container-release.yml
 
       - name: Refuse an image signed from another branch
         env:

@@ -73,7 +73,7 @@ jobs:
 
   markdown-lint:
     name: Markdown lint
-    uses: DevOpsDerek/workflows/.github/workflows/lint-markdown.yml@4129127596b5214154445017f398f0bae96ff173
+    uses: DevOpsDerek/workflows/.github/workflows/lint-markdown.yml@7066eb0d4f430f28f0fe161462e73f8fd36234a7 # v1.1.0
     with:
       node-version: 22.15.0
       markdownlint-cli2-version: 0.17.2
@@ -82,7 +82,7 @@ jobs:
 
   terraform:
     name: Terraform
-    uses: DevOpsDerek/workflows/.github/workflows/terraform-checks.yml@4129127596b5214154445017f398f0bae96ff173
+    uses: DevOpsDerek/workflows/.github/workflows/terraform-checks.yml@7066eb0d4f430f28f0fe161462e73f8fd36234a7 # v1.1.0
     with:
       roots: |
         infra
@@ -94,7 +94,7 @@ jobs:
   # can build, test and scan but not publish.
   container:
     name: Container
-    uses: DevOpsDerek/workflows/.github/workflows/container-release.yml@4129127596b5214154445017f398f0bae96ff173
+    uses: DevOpsDerek/workflows/.github/workflows/container-release.yml@7066eb0d4f430f28f0fe161462e73f8fd36234a7 # v1.1.0
     with:
       image-name: azure-delivery-platform-api
       dockerfile: src/Api/Dockerfile
@@ -168,7 +168,7 @@ jobs:
           files: ".github/workflows/cd.yml, .github/workflows/ci.yml, .github/workflows/codeql.yml, .github/workflows/deploy.yml, .github/workflows/teardown.yml"
 
       - name: Validate agentic sources and locks
-        uses: DevOpsDerek/workflows/.github/actions/validate-agentic-workflows@4129127596b5214154445017f398f0bae96ff173
+        uses: DevOpsDerek/workflows/.github/actions/validate-agentic-workflows@7066eb0d4f430f28f0fe161462e73f8fd36234a7 # v1.1.0
         with:
           gh-aw-version: v0.89.21
           workflows-directory: .github/workflows
