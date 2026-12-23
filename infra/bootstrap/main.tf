@@ -50,6 +50,10 @@ resource "azurerm_resource_group" "state" {
   tags     = var.tags
 }
 
+# GitHub's hosted runners have no fixed address, so a network rule would lock the
+# pipeline out. Access needs an Azure sign-in with a role on one container: storage
+# keys and anonymous access are both off. Private runners would remove this exception.
+#trivy:ignore:AZU-0012
 resource "azurerm_storage_account" "state" {
   name                            = local.state_sa_name
   resource_group_name             = azurerm_resource_group.state.name
