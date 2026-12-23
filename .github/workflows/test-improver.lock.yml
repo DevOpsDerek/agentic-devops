@@ -59,7 +59,7 @@
 name: "Test Improver Agent"
 on:
   schedule:
-    - cron: "26 7 * * 1"  # Friendly format: weekly on monday (scattered)
+    - cron: "35 14 * * 1"  # Friendly format: weekly on monday (scattered)
   workflow_dispatch:
     inputs:
       aw_context:
