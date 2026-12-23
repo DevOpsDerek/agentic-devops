@@ -12,7 +12,7 @@ updates:
   open-pull-requests-limit: 10
   package-ecosystem: nuget
   schedule:
-    interval: weekly
+    interval: monthly
   ignore:
   - dependency-name: '*'
     update-types:
@@ -23,7 +23,7 @@ updates:
   - terraform
   package-ecosystem: terraform
   schedule:
-    interval: weekly
+    interval: monthly
   ignore:
   - dependency-name: hashicorp/azurerm
     update-types:
@@ -38,7 +38,7 @@ updates:
   - terraform
   package-ecosystem: terraform
   schedule:
-    interval: weekly
+    interval: monthly
   ignore:
   - dependency-name: hashicorp/azurerm
     update-types:
@@ -55,18 +55,20 @@ updates:
   - github-actions
   package-ecosystem: github-actions
   schedule:
-    interval: weekly
+    interval: monthly
   groups:
     actions:
       patterns:
       - '*'
+  exclude-paths:
+  - .github/workflows/*.lock.yml
 - directory: /src/Api
   labels:
   - dependencies
   - docker
   package-ecosystem: docker
   schedule:
-    interval: weekly
+    interval: monthly
   ignore:
   - dependency-name: '*'
     update-types:
