@@ -36,7 +36,7 @@ gh variable set AZURE_DEPLOY_ENABLED --body true
 gh workflow run CD
 ```
 
-This must be a repository variable, not an environment one. Until it is `true`, CD builds and scans the image, then skips the deployment.
+This must be a repository variable, not an environment one. Until it is `true`, CD publishes a signed image and rehearses promoting it, then skips the deployment.
 
 ## 3. Delete the app when you have finished
 
@@ -46,4 +46,4 @@ To remove everything, tear down each environment, then run `terraform destroy` i
 
 ## Optional: AI agents
 
-Four agent workflows can suggest changes. They are off by default. To use them, add a `COPILOT_GITHUB_TOKEN` secret and set the repository variable `AGENTS_ENABLED` to `true`.
+Six agent workflows can comment or suggest changes. They are off by default. To use them, add a `COPILOT_GITHUB_TOKEN` secret and set the repository variable `AGENTS_ENABLED` to `true`. The one that reviews Dependabot updates also needs the token under **Settings > Secrets and variables > Dependabot**, because GitHub keeps Actions secrets away from Dependabot.

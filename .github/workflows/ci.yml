@@ -73,113 +73,32 @@ jobs:
 
   markdown-lint:
     name: Markdown lint
-    uses: DevOpsDerek/workflows/.github/workflows/lint-markdown.yml@30f86d7d8536364b0a31de4bc66214b39e8785bb
+    uses: DevOpsDerek/workflows/.github/workflows/lint-markdown.yml@4129127596b5214154445017f398f0bae96ff173
     with:
       node-version: 22.15.0
       markdownlint-cli2-version: 0.17.2
       working-directory: .
-      markdown-paths: '{README.md,AGENTS.md,SECURITY.md,docs/SETUP.md,docs/adr/0001-single-replica.md,.github/copilot-instructions.md,.github/workflows/ci-doctor.md,.github/workflows/doc-updater.md,.github/workflows/test-improver.md,.github/workflows/issue-triage.md}'
+      markdown-paths: '{README.md,AGENTS.md,SECURITY.md,docs/SETUP.md,docs/adr/*.md,.github/copilot-instructions.md,.github/workflows/ci-doctor.md,.github/workflows/doc-updater.md,.github/workflows/test-improver.md,.github/workflows/issue-triage.md,.github/workflows/infrastructure-review.md,.github/workflows/update-review.md}'
 
   terraform:
-    name: Terraform lint & validate (infra)
-    uses: DevOpsDerek/workflows/.github/workflows/lint-terraform.yml@30f86d7d8536364b0a31de4bc66214b39e8785bb
+    name: Terraform
+    uses: DevOpsDerek/workflows/.github/workflows/terraform-checks.yml@4129127596b5214154445017f398f0bae96ff173
     with:
-      terraform-version: 1.15.6
-      working-directory: infra
+      roots: |
+        infra
+        infra/bootstrap
+      test-directories: infra
+      tflint-config: infra/.tflint.hcl
 
-  terraform-bootstrap:
-    name: Terraform lint & validate (bootstrap)
-    uses: DevOpsDerek/workflows/.github/workflows/lint-terraform.yml@30f86d7d8536364b0a31de4bc66214b39e8785bb
-    with:
-      terraform-version: 1.15.6
-      working-directory: infra/bootstrap
-
-  tflint:
-    name: TFLint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
-        with:
-          tflint_version: v0.66.0
-
-      - name: TFLint
-        env:
-          # Avoids GitHub's low rate limit for anonymous plugin downloads.
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          tflint --chdir=infra --config="${GITHUB_WORKSPACE}/infra/.tflint.hcl" --init
-          tflint --chdir=infra --config="${GITHUB_WORKSPACE}/infra/.tflint.hcl" -f compact
-          tflint --chdir=infra/bootstrap --config="${GITHUB_WORKSPACE}/infra/.tflint.hcl" --init
-          tflint --chdir=infra/bootstrap --config="${GITHUB_WORKSPACE}/infra/.tflint.hcl" -f compact
-
-  terraform-test:
-    name: Terraform tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: 1.15.6
-
-      - name: Test with a mocked Azure provider
-        run: |
-          terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
-          terraform -chdir=infra test
-
+  # The same workflow that publishes from main. Here it has read-only access, so it
+  # can build, test and scan but not publish.
   container:
-    name: Build, run & scan image
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Build image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: ./src/Api/Dockerfile
-          push: false
-          load: true
-          tags: app:ci
-
-      - name: Start it locked down and check it responds
-        run: |
-          set -euo pipefail
-          docker run -d --name app -p 8080:8080 --read-only --tmpfs /tmp \
-            --cap-drop ALL --security-opt no-new-privileges app:ci
-          for _ in $(seq 1 20); do
-            if curl -fsS http://localhost:8080/healthz; then
-              curl -fsS -X POST -H 'Content-Type: application/json' \
-                -d '{"title":"smoke test"}' http://localhost:8080/tasks
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs app
-          exit 1
-
-      - name: Check it does not run as root
-        run: |
-          user="$(docker inspect --format '{{.Config.User}}' app:ci)"
-          echo "Image user: ${user}"
-          [[ -n "${user}" && "${user}" != "0" && "${user}" != "root" ]]
-
-      - name: Fail on fixable CRITICAL or HIGH vulnerabilities
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: image
-          image-ref: app:ci
-          format: table
-          exit-code: "1"
-          ignore-unfixed: true
-          severity: CRITICAL,HIGH
+    name: Container
+    uses: DevOpsDerek/workflows/.github/workflows/container-release.yml@4129127596b5214154445017f398f0bae96ff173
+    with:
+      image-name: azure-delivery-platform-api
+      dockerfile: src/Api/Dockerfile
+      test-command: ./scripts/smoke-test.sh "$IMAGE"
 
   security-scan:
     name: Trivy IaC & filesystem scan
@@ -249,7 +168,7 @@ jobs:
           files: ".github/workflows/cd.yml, .github/workflows/ci.yml, .github/workflows/codeql.yml, .github/workflows/deploy.yml, .github/workflows/teardown.yml"
 
       - name: Validate agentic sources and locks
-        uses: DevOpsDerek/workflows/.github/actions/validate-agentic-workflows@dac4b81c298cb3ea6821ea312efa5375f42d5ccb
+        uses: DevOpsDerek/workflows/.github/actions/validate-agentic-workflows@4129127596b5214154445017f398f0bae96ff173
         with:
           gh-aw-version: v0.89.21
           workflows-directory: .github/workflows

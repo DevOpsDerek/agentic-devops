@@ -5,7 +5,7 @@ Guidance for AI agents (and humans) working in this repository.
 ## Overview
 
 A .NET 10 API delivered to Azure Container Apps with Terraform and GitHub Actions.
-Four optional agent workflows are off unless `AGENTS_ENABLED` is `true`.
+Six optional agent workflows are off unless `AGENTS_ENABLED` is `true`.
 
 ## Key commands
 
