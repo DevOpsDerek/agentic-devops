@@ -1,7 +1,7 @@
 # Azure delivery platform
 
-[![CI](https://github.com/DevOpsDerek/agentic-devops/actions/workflows/ci.yml/badge.svg)](https://github.com/DevOpsDerek/agentic-devops/actions/workflows/ci.yml)
-[![CD](https://github.com/DevOpsDerek/agentic-devops/actions/workflows/cd.yml/badge.svg)](https://github.com/DevOpsDerek/agentic-devops/actions/workflows/cd.yml)
+[![CI](https://github.com/DevOpsDerek/azure-delivery-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/DevOpsDerek/azure-delivery-platform/actions/workflows/ci.yml)
+[![CD](https://github.com/DevOpsDerek/azure-delivery-platform/actions/workflows/cd.yml/badge.svg)](https://github.com/DevOpsDerek/azure-delivery-platform/actions/workflows/cd.yml)
 
 A complete route from a pull request to a running service on Azure: build, test, scan, then promote one image through dev, test and prod. The app is a small .NET API. The delivery platform around it is the point.
 
