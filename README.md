@@ -66,3 +66,7 @@ To work on the code, install the .NET 10 SDK and run `dotnet test AgenticDevOps.
 Four optional [GitHub agent workflows](https://github.com/github/gh-aw) can triage issues, diagnose failed builds, and suggest documentation or test changes. They are **off by default**. They can only comment or open draft pull requests: they cannot merge, deploy or change infrastructure. See [AGENTS.md](AGENTS.md).
 
 After editing an agent's `.md` file, run `gh aw compile` (v0.89.21) and commit the `.lock.yml` with it.
+
+## Licence
+
+[MIT](LICENSE)
